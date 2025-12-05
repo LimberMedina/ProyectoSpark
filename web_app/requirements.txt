@@ -1,0 +1,21 @@
+# Dependencias base del proyecto original
+pandas==2.2.3
+requests==2.32.3
+folium==0.18.0
+matplotlib==3.10.0
+seaborn==0.13.2
+psycopg2-binary==2.9.11
+sqlalchemy==2.0.44
+supabase>=2.7.0
+
+# Dependencias para la aplicación web en tiempo real
+Flask==3.1.0
+Flask-SocketIO==5.4.1
+Flask-CORS==5.0.0
+python-socketio==5.12.0
+python-engineio==4.11.2
+eventlet==0.37.0
+greenlet==3.2.4
+
+# Utilidades
+python-dotenv==1.0.1

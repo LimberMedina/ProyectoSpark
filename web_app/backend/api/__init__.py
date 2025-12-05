@@ -1,0 +1,4 @@
+"""Inicialización del módulo API"""
+from api.routes import api_bp
+
+__all__ = ['api_bp']

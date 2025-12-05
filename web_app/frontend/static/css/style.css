@@ -1,0 +1,533 @@
+/* =================================
+   ESTILOS GLOBALES
+   ================================= */
+
+:root {
+  --primary-color: #0d6efd;
+  --secondary-color: #6c757d;
+  --success-color: #198754;
+  --danger-color: #dc3545;
+  --warning-color: #ffc107;
+  --info-color: #0dcaf0;
+
+  --sidebar-width: 25%;
+  --sidebar-collapsed-width: 0;
+
+  --entel-color: #4ecdc4;
+  --tigo-color: #ff6b6b;
+  --viva-color: #95e1d3;
+  --otro-color: #f38181;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  overflow: hidden;
+}
+
+/* =================================
+   NAVBAR
+   ================================= */
+
+.navbar {
+  z-index: 1000;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.pulse {
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* =================================
+   SIDEBAR
+   ================================= */
+
+.sidebar {
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+  transition: all 0.3s ease;
+  border-right: 2px solid #dee2e6;
+}
+
+.sidebar.collapsed {
+  margin-left: -25%;
+}
+
+.sidebar-content {
+  position: relative;
+}
+
+.sidebar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+.sidebar::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* =================================
+   CARDS Y PANELES
+   ================================= */
+
+.card {
+  border-radius: 8px;
+  border: none;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+}
+
+.card-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  font-weight: 600;
+  border-radius: 8px 8px 0 0 !important;
+  padding: 10px 15px;
+}
+
+.card.bg-primary .card-header {
+  background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%);
+}
+
+/* =================================
+   ESTADÍSTICAS
+   ================================= */
+
+.stat-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.stat-item:last-child {
+  border-bottom: none;
+}
+
+.stat-label {
+  font-weight: 500;
+  color: #6c757d;
+  font-size: 0.9rem;
+}
+
+.stat-value {
+  font-weight: 700;
+  color: #0d6efd;
+  font-size: 1.1rem;
+}
+
+/* =================================
+   FILTROS
+   ================================= */
+
+.form-select,
+.form-control {
+  border-radius: 6px;
+  border: 1px solid #ced4da;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-select:focus,
+.form-control:focus {
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+.form-check-input:checked {
+  background-color: #0d6efd;
+  border-color: #0d6efd;
+}
+
+.form-range {
+  cursor: pointer;
+}
+
+/* =================================
+   BOTONES
+   ================================= */
+
+.btn {
+  border-radius: 6px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+}
+
+/* =================================
+   MAPA
+   ================================= */
+
+.map-container {
+  height: calc(100vh - 56px);
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+.map-container.expanded {
+  width: 100% !important;
+}
+
+#map {
+  height: 100%;
+  width: 100%;
+  z-index: 1;
+}
+
+/* Loading Overlay */
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.9);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.loading-overlay.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* Info Panel */
+.map-info-panel {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 500;
+  max-width: 250px;
+}
+
+.map-info-panel .card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.legend-color {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  margin-right: 10px;
+  border: 2px solid white;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* =================================
+   POPUPS DEL MAPA
+   ================================= */
+
+.leaflet-popup-content {
+  margin: 0;
+  padding: 0;
+  min-width: 280px;
+  max-width: 350px;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.popup-header {
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: #fff;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 12px 15px;
+  margin: 0;
+  border-bottom: none;
+  text-align: center;
+}
+
+.popup-header i {
+  margin-right: 8px;
+}
+
+.popup-section {
+  padding: 12px 15px;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.popup-section:last-child {
+  border-bottom: none;
+}
+
+.popup-section-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #495057;
+  margin-bottom: 8px;
+  padding-bottom: 5px;
+  border-bottom: 2px solid #e9ecef;
+}
+
+.popup-section-title i {
+  color: #667eea;
+  margin-right: 6px;
+}
+
+.popup-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 0.85rem;
+  border-bottom: 1px dotted #dee2e6;
+}
+
+.popup-item:last-child {
+  border-bottom: none;
+}
+
+.popup-label {
+  font-weight: 600;
+  color: #6c757d;
+  flex: 0 0 40%;
+}
+
+.popup-value {
+  color: #212529;
+  text-align: right;
+  flex: 1;
+  font-weight: 500;
+}
+
+.popup-value small {
+  color: #6c757d;
+  font-size: 0.75rem;
+  font-style: italic;
+}
+
+.popup-value .badge {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.badge-entel {
+  background-color: var(--entel-color);
+  color: #fff;
+}
+
+.badge-tigo {
+  background-color: var(--tigo-color);
+  color: #fff;
+}
+
+.badge-viva {
+  background-color: var(--viva-color);
+  color: #fff;
+}
+
+.badge-otro {
+  background-color: var(--otro-color);
+  color: #fff;
+}
+
+.popup-value i {
+  margin-right: 4px;
+}
+
+/* =================================
+   MARKERS Y CLUSTERS
+   ================================= */
+
+.marker-cluster-small {
+  background-color: rgba(181, 226, 140, 0.6);
+}
+
+.marker-cluster-small div {
+  background-color: rgba(110, 204, 57, 0.6);
+}
+
+.marker-cluster-medium {
+  background-color: rgba(241, 211, 87, 0.6);
+}
+
+.marker-cluster-medium div {
+  background-color: rgba(240, 194, 12, 0.6);
+}
+
+.marker-cluster-large {
+  background-color: rgba(253, 156, 115, 0.6);
+}
+
+.marker-cluster-large div {
+  background-color: rgba(241, 128, 23, 0.6);
+}
+
+/* =================================
+   GRÁFICOS
+   ================================= */
+
+canvas {
+  max-height: 200px;
+}
+
+/* =================================
+   RESPONSIVE
+   ================================= */
+
+@media (max-width: 768px) {
+  .sidebar {
+    position: absolute;
+    z-index: 999;
+    width: 80%;
+    background: white;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
+  }
+
+  .sidebar.collapsed {
+    margin-left: -80%;
+  }
+
+  .map-container {
+    width: 100% !important;
+  }
+
+  .map-info-panel {
+    top: 10px;
+    right: 10px;
+    max-width: 180px;
+  }
+
+  .navbar-brand {
+    font-size: 0.9rem;
+  }
+}
+
+/* =================================
+   ANIMACIONES
+   ================================= */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.card {
+  animation: fadeIn 0.5s ease-out;
+}
+
+/* =================================
+   UTILIDADES
+   ================================= */
+
+.shadow-sm {
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* =================================
+   MEJORAS DE ACCESIBILIDAD
+   ================================= */
+
+.btn:focus,
+.form-control:focus,
+.form-select:focus {
+  outline: 2px solid #0d6efd;
+  outline-offset: 2px;
+}
+
+/* =================================
+   MODO OSCURO (Opcional)
+   ================================= */
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background-color: #1a1a1a;
+    color: #e0e0e0;
+  }
+
+  .sidebar {
+    background-color: #2a2a2a !important;
+    border-right-color: #444;
+  }
+
+  .card {
+    background-color: #2a2a2a;
+    color: #e0e0e0;
+  }
+
+  .map-info-panel .card {
+    background: rgba(42, 42, 42, 0.95);
+  }
+
+  .stat-label {
+    color: #b0b0b0;
+  }
+
+  .form-control,
+  .form-select {
+    background-color: #3a3a3a;
+    color: #e0e0e0;
+    border-color: #555;
+  }
+}

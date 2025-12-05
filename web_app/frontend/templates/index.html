@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dispositivos en Tiempo Real - Santa Cruz</title>
+
+    <!-- Leaflet CSS -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <!-- Leaflet MarkerCluster CSS -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"
+    />
+
+    <!-- Bootstrap CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- Font Awesome -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <!-- Custom CSS -->
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+  <body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark bg-primary">
+      <div class="container-fluid">
+        <span class="navbar-brand mb-0 h1">
+          <i class="fas fa-map-marked-alt"></i>
+          Dispositivos en Tiempo Real - Santa Cruz de la Sierra
+        </span>
+        <div class="d-flex align-items-center">
+          <span class="badge bg-success me-2" id="connection-status">
+            <i class="fas fa-circle pulse"></i> Conectado
+          </span>
+          <span class="text-white me-3" id="last-update"
+            >Última actualización: --:--</span
+          >
+        </div>
+      </div>
+    </nav>
+
+    <div class="container-fluid p-0">
+      <div class="row g-0">
+        <!-- Sidebar -->
+        <div class="col-md-3 bg-light sidebar" id="sidebar">
+          <div class="sidebar-content p-3">
+            <!-- Header del Sidebar -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="mb-0"><i class="fas fa-filter"></i> Filtros</h5>
+              <button
+                class="btn btn-sm btn-outline-secondary"
+                id="toggle-sidebar"
+              >
+                <i class="fas fa-chevron-left"></i>
+              </button>
+            </div>
+
+            <!-- Estadísticas en Tiempo Real -->
+            <div class="card mb-3 shadow-sm">
+              <div class="card-header bg-primary text-white">
+                <i class="fas fa-chart-line"></i> Estadísticas en Vivo
+              </div>
+              <div class="card-body" id="stats-panel">
+                <div class="stat-item">
+                  <span class="stat-label">Total Dispositivos:</span>
+                  <span class="stat-value" id="stat-total">-</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Altitud Promedio:</span>
+                  <span class="stat-value" id="stat-altitude">-</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Velocidad Promedio:</span>
+                  <span class="stat-value" id="stat-speed">-</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Batería Promedio:</span>
+                  <span class="stat-value" id="stat-battery">-</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Filtro por Zona/Distrito -->
+            <div class="card mb-3 shadow-sm">
+              <div class="card-header">
+                <i class="fas fa-map-marker-alt"></i> Zona / Distrito
+              </div>
+              <div class="card-body">
+                <select class="form-select" id="filter-zona">
+                  <option value="">Todas las zonas</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Filtro por Compañía -->
+            <div class="card mb-3 shadow-sm">
+              <div class="card-header">
+                <i class="fas fa-mobile-alt"></i> Compañía Telefónica
+              </div>
+              <div class="card-body">
+                <div id="filter-companias">
+                  <!-- Se llenará dinámicamente -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Filtro por Altitud -->
+            <div class="card mb-3 shadow-sm">
+              <div class="card-header">
+                <i class="fas fa-mountain"></i> Altitud (m)
+              </div>
+              <div class="card-body">
+                <label class="form-label"
+                  >Rango: <span id="altitud-range-label">0 - 1000</span></label
+                >
+                <input
+                  type="range"
+                  class="form-range"
+                  id="altitud-min"
+                  min="0"
+                  max="1000"
+                  value="0"
+                />
+                <input
+                  type="range"
+                  class="form-range"
+                  id="altitud-max"
+                  min="0"
+                  max="1000"
+                  value="1000"
+                />
+              </div>
+            </div>
+
+            <!-- Filtro por Batería -->
+            <div class="card mb-3 shadow-sm">
+              <div class="card-header">
+                <i class="fas fa-battery-three-quarters"></i> Nivel de Batería
+                (%)
+              </div>
+              <div class="card-body">
+                <label class="form-label"
+                  >Rango: <span id="bateria-range-label">0 - 100</span></label
+                >
+                <input
+                  type="range"
+                  class="form-range"
+                  id="bateria-min"
+                  min="0"
+                  max="100"
+                  value="0"
+                />
+                <input
+                  type="range"
+                  class="form-range"
+                  id="bateria-max"
+                  min="0"
+                  max="100"
+                  value="100"
+                />
+              </div>
+            </div>
+
+            <!-- Filtro por Coordenadas -->
+            <div class="card mb-3 shadow-sm">
+              <div class="card-header">
+                <i class="fas fa-crosshairs"></i> Coordenadas
+              </div>
+              <div class="card-body">
+                <div class="mb-2">
+                  <label class="form-label small">Latitud</label>
+                  <div class="input-group input-group-sm">
+                    <input
+                      type="number"
+                      class="form-control"
+                      id="lat-min"
+                      placeholder="Min"
+                      step="0.001"
+                    />
+                    <input
+                      type="number"
+                      class="form-control"
+                      id="lat-max"
+                      placeholder="Max"
+                      step="0.001"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label class="form-label small">Longitud</label>
+                  <div class="input-group input-group-sm">
+                    <input
+                      type="number"
+                      class="form-control"
+                      id="lon-min"
+                      placeholder="Min"
+                      step="0.001"
+                    />
+                    <input
+                      type="number"
+                      class="form-control"
+                      id="lon-max"
+                      placeholder="Max"
+                      step="0.001"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Botones de Acción -->
+            <div class="d-grid gap-2">
+              <button class="btn btn-primary" id="apply-filters">
+                <i class="fas fa-search"></i> Aplicar Filtros
+              </button>
+              <button class="btn btn-outline-secondary" id="reset-filters">
+                <i class="fas fa-redo"></i> Limpiar Filtros
+              </button>
+            </div>
+
+            <!-- Distribución por Compañía -->
+            <div class="card mt-3 shadow-sm">
+              <div class="card-header">
+                <i class="fas fa-chart-pie"></i> Distribución por Compañía
+              </div>
+              <div class="card-body">
+                <canvas id="chart-companias"></canvas>
+              </div>
+            </div>
+
+            <!-- Distribución por Zona -->
+            <div class="card mt-3 shadow-sm">
+              <div class="card-header">
+                <i class="fas fa-chart-bar"></i> Top 5 Zonas
+              </div>
+              <div class="card-body">
+                <canvas id="chart-zonas"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mapa Principal -->
+        <div class="col-md-9 map-container" id="map-container">
+          <div id="map"></div>
+
+          <!-- Loading Overlay -->
+          <div class="loading-overlay" id="loading-overlay">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Cargando...</span>
+            </div>
+            <p class="mt-2">Cargando dispositivos...</p>
+          </div>
+
+          <!-- Info Panel -->
+          <div class="map-info-panel" id="info-panel">
+            <div class="card">
+              <div class="card-body">
+                <h6 class="card-title">
+                  <i class="fas fa-info-circle"></i> Leyenda
+                </h6>
+                <div class="legend-item">
+                  <span class="legend-color" style="background: #4ecdc4"></span>
+                  <span>Entel</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-color" style="background: #ff6b6b"></span>
+                  <span>Tigo</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-color" style="background: #95e1d3"></span>
+                  <span>Viva</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-color" style="background: #f38181"></span>
+                  <span>Otro/Sin señal</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  </body>
+</html>

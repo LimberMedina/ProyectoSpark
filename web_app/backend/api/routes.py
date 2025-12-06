@@ -18,6 +18,7 @@ def get_dispositivos():
     - compania: filtro por compañía telefónica
     - altitud_min, altitud_max: rango de altitud
     - bateria_min, bateria_max: rango de batería
+    - signal_min, signal_max: rango de intensidad de señal (dBm)
     - lat_min, lat_max: rango de latitud
     - lon_min, lon_max: rango de longitud
     - page: número de página (default 1)
@@ -33,6 +34,9 @@ def get_dispositivos():
         
         bateria_min = request.args.get('bateria_min', type=float)
         bateria_max = request.args.get('bateria_max', type=float)
+        
+        signal_min = request.args.get('signal_min', type=float)
+        signal_max = request.args.get('signal_max', type=float)
         
         lat_min = request.args.get('lat_min', type=float)
         lat_max = request.args.get('lat_max', type=float)
@@ -51,6 +55,8 @@ def get_dispositivos():
             altitud_max=altitud_max,
             bateria_min=bateria_min,
             bateria_max=bateria_max,
+            signal_min=signal_min,
+            signal_max=signal_max,
             lat_min=lat_min,
             lat_max=lat_max,
             lon_min=lon_min,
@@ -144,6 +150,25 @@ def get_distritos():
             distritos_geojson = json.load(f)
         
         return jsonify(distritos_geojson)
+    
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@api_bp.route('/municipios', methods=['GET'])
+def get_municipios():
+    """GET /api/municipios - GeoJSON de municipios de Santa Cruz"""
+    try:
+        import json
+        import os
+        
+        # Leer archivo GeoJSON - está en la raíz del proyecto
+        geojson_path = r'c:\UAGRM\SOPORTE\santa_cruz_municipios.geojson'
+        
+        with open(geojson_path, 'r', encoding='utf-8') as f:
+            municipios_geojson = json.load(f)
+        
+        return jsonify(municipios_geojson)
     
     except Exception as e:
         return jsonify({'error': str(e)}), 500

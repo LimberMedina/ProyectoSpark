@@ -10,7 +10,7 @@ const CONFIG = {
   MARKER_COLORS: {
     Entel: "#4ECDC4",
     Tigo: "#FF6B6B",
-    Viva: "#95E1D3",
+    Viva: "#FFD93D",
     "Otro/Sin señal": "#F38181",
   },
 };
@@ -23,7 +23,10 @@ const state = {
   map: null,
   socket: null,
   markersLayer: null,
+  markersLayerNoClustering: null, // Capa sin clustering
   distritosLayer: null,
+  municipiosLayer: null,
+  useClustering: true, // Estado del clustering
   filters: {
     zona: null,
     compania: null,
@@ -31,6 +34,8 @@ const state = {
     altitud_max: 1000,
     bateria_min: 0,
     bateria_max: 100,
+    signal_min: -120,
+    signal_max: 0,
     lat_min: null,
     lat_max: null,
     lon_min: null,
@@ -39,8 +44,10 @@ const state = {
   charts: {
     companias: null,
     zonas: null,
+    distritos: null,
   },
   sidebarCollapsed: false,
+  visualizationMetric: "compania", // Métrica actual para colorear marcadores
 };
 
 // =================================
@@ -52,9 +59,11 @@ document.addEventListener("DOMContentLoaded", () => {
   initSocket();
   loadFiltersOptions();
   loadDistritos();
+  loadMunicipios();
   loadDispositivos();
   setupEventListeners();
   initCharts();
+  updateVisualizationLegend("compania"); // Inicializar leyenda por defecto
 });
 
 // =================================
@@ -79,6 +88,10 @@ function initMap() {
     zoomToBoundsOnClick: true,
   });
 
+  // Inicializar capa sin clustering
+  state.markersLayerNoClustering = L.layerGroup();
+
+  // Agregar la capa con clustering por defecto
   state.map.addLayer(state.markersLayer);
 
   console.log("✅ Mapa inicializado");
@@ -128,25 +141,21 @@ async function loadDistritos() {
       onEachFeature: (feature, layer) => {
         const props = feature.properties;
         const distritId = props.dm_id || props.id || "N/A";
+        const nombreDistrito =
+          distritId !== "N/A" ? getDistritoNombre(distritId) : "Sin nombre";
 
         layer.bindPopup(`
                     <div class="popup-header">
-                        <i class="fas fa-map-marker-alt"></i> Distrito Municipal ${distritId}
+                        <i class="fas fa-map-marker-alt"></i> ${nombreDistrito}
                     </div>
                     <div class="popup-item">
-                        <span class="popup-label">ID:</span>
-                        <span class="popup-value">${distritId}</span>
+                        <span class="popup-label">Distrito Municipal:</span>
+                        <span class="popup-value"><strong>${distritId}</strong></span>
                     </div>
-                    ${
-                      props.dm_ext
-                        ? `
                     <div class="popup-item">
                         <span class="popup-label">Nombre:</span>
-                        <span class="popup-value">${props.dm_ext}</span>
+                        <span class="popup-value"><strong>${nombreDistrito}</strong></span>
                     </div>
-                    `
-                        : ""
-                    }
                 `);
 
         layer.on("mouseover", function () {
@@ -168,6 +177,104 @@ async function loadDistritos() {
     console.log("✅ Distritos cargados:", geojson.features.length);
   } catch (error) {
     console.error("❌ Error cargando distritos:", error);
+  }
+}
+
+// =================================
+// CARGAR MUNICIPIOS (POLÍGONOS)
+// =================================
+
+async function loadMunicipios() {
+  try {
+    const response = await fetch(`${CONFIG.API_BASE_URL}/municipios`);
+    const geojson = await response.json();
+
+    // Colores para los municipios (tonos verdes)
+    const colors = [
+      "#90EE90",
+      "#32CD32",
+      "#228B22",
+      "#006400",
+      "#9ACD32",
+      "#6B8E23",
+      "#556B2F",
+      "#66CDAA",
+      "#8FBC8F",
+      "#20B2AA",
+      "#3CB371",
+      "#2E8B57",
+      "#00FA9A",
+      "#00FF7F",
+      "#7FFF00",
+    ];
+
+    state.municipiosLayer = L.geoJSON(geojson, {
+      style: (feature) => {
+        const colorIndex = Math.floor(Math.random() * colors.length);
+        return {
+          fillColor: colors[colorIndex],
+          weight: 2,
+          opacity: 1,
+          color: "white",
+          fillOpacity: 0.4,
+        };
+      },
+      onEachFeature: (feature, layer) => {
+        const props = feature.properties;
+        const nombreMunicipio = props.NOM_MUN || "Sin nombre";
+        const codigo = props.CODIGO || "N/A";
+        const departamento = props.NOM_DEP || "N/A";
+        const provincia = props.NOM_PROV || "N/A";
+        const poblacion = props.pob2012 || "N/A";
+        const area = props.area_km2 || "N/A";
+
+        layer.bindPopup(`
+          <div class="popup-header">
+            <i class="fas fa-city"></i> ${nombreMunicipio}
+          </div>
+          <div class="popup-item">
+            <span class="popup-label">Código:</span>
+            <span class="popup-value"><strong>${codigo}</strong></span>
+          </div>
+          <div class="popup-item">
+            <span class="popup-label">Departamento:</span>
+            <span class="popup-value"><strong>${departamento}</strong></span>
+          </div>
+          <div class="popup-item">
+            <span class="popup-label">Provincia:</span>
+            <span class="popup-value"><strong>${provincia}</strong></span>
+          </div>
+          <div class="popup-item">
+            <span class="popup-label">Población (2012):</span>
+            <span class="popup-value"><strong>${poblacion}</strong></span>
+          </div>
+          <div class="popup-item">
+            <span class="popup-label">Área:</span>
+            <span class="popup-value"><strong>${area} km²</strong></span>
+          </div>
+        `);
+
+        layer.on("mouseover", function () {
+          this.setStyle({
+            fillOpacity: 0.7,
+            weight: 3,
+          });
+        });
+
+        layer.on("mouseout", function () {
+          this.setStyle({
+            fillOpacity: 0.4,
+            weight: 2,
+          });
+        });
+      },
+    });
+    // NO agregar al mapa por defecto
+    // .addTo(state.map);
+
+    console.log("✅ Municipios cargados:", geojson.features.length);
+  } catch (error) {
+    console.error("❌ Error cargando municipios:", error);
   }
 }
 
@@ -196,6 +303,11 @@ async function loadDispositivos() {
     if (state.filters.bateria_max < 100)
       params.append("bateria_max", state.filters.bateria_max);
 
+    if (state.filters.signal_min > -120)
+      params.append("signal_min", state.filters.signal_min);
+    if (state.filters.signal_max < 0)
+      params.append("signal_max", state.filters.signal_max);
+
     if (state.filters.lat_min) params.append("lat_min", state.filters.lat_min);
     if (state.filters.lat_max) params.append("lat_max", state.filters.lat_max);
     if (state.filters.lon_min) params.append("lon_min", state.filters.lon_min);
@@ -208,15 +320,34 @@ async function loadDispositivos() {
     );
     const data = await response.json();
 
-    // Limpiar marcadores anteriores
+    // Limpiar marcadores anteriores de ambas capas
     state.markersLayer.clearLayers();
+    state.markersLayerNoClustering.clearLayers();
 
-    // Agregar nuevos marcadores
-    data.features.forEach((feature) => {
+    // Agregar nuevos marcadores a ambas capas
+    data.features.forEach((feature, index) => {
       const props = feature.properties;
       const coords = feature.geometry.coordinates;
 
-      const color = CONFIG.MARKER_COLORS[props.compania] || "#999999";
+      // Debug: Log detallado de los primeros 3 dispositivos
+      if (index < 3) {
+        console.log(`\n=== Dispositivo ${index + 1} ===`);
+        console.log("ID:", props.id);
+        console.log("Device Name:", props.device_name);
+        console.log("Signal:", props.signal, "| Type:", typeof props.signal);
+        console.log("Battery:", props.battery_level);
+        console.log("Altitude:", props.altitude);
+        console.log("Compañía:", props.compania);
+        console.log("Props completas:", props);
+      }
+
+      // Obtener color según la métrica seleccionada
+      const color = getMarkerColorByMetric(props, state.visualizationMetric);
+
+      if (index === 0) {
+        console.log("\n🎨 Métrica seleccionada:", state.visualizationMetric);
+        console.log("🎨 Color calculado:", color);
+      }
 
       const marker = L.circleMarker([coords[1], coords[0]], {
         radius: 6,
@@ -229,7 +360,20 @@ async function loadDispositivos() {
 
       marker.bindPopup(createPopupContent(props));
 
+      // Agregar a ambas capas
       state.markersLayer.addLayer(marker);
+      state.markersLayerNoClustering.addLayer(
+        marker.clone
+          ? marker.clone()
+          : L.circleMarker([coords[1], coords[0]], {
+              radius: 6,
+              fillColor: color,
+              color: "#fff",
+              weight: 2,
+              opacity: 1,
+              fillOpacity: 0.8,
+            }).bindPopup(createPopupContent(props))
+      );
     });
 
     console.log("✅ Dispositivos cargados:", data.features.length);
@@ -245,6 +389,28 @@ async function loadDispositivos() {
 // =================================
 // CREAR CONTENIDO DEL POPUP
 // =================================
+
+function getDistritoNombre(distritoId) {
+  const distritosNombres = {
+    1: "Pirai",
+    2: "Norte",
+    3: "Estación",
+    4: "Pari",
+    5: "Norte",
+    6: "Pampa de la Isla",
+    7: "Villa 1ro de Mayo",
+    8: "Plan 3000",
+    9: "Palmasola",
+    10: "El Bajío",
+    11: "Central",
+    12: "Nuevo Palmar",
+    13: "Viru Viru",
+    14: "El Dorado",
+    15: "Guapilo",
+    16: "Palmar del Oratorio",
+  };
+  return distritosNombres[distritoId] || `Distrito ${distritoId}`;
+}
 
 function createPopupContent(props) {
   const batteryIcon = getBatteryIcon(props.battery_level);
@@ -293,6 +459,18 @@ function createPopupContent(props) {
                 }</strong></span>
             </div>
             <div class="popup-item">
+                <span class="popup-label">Distrito:</span>
+                <span class="popup-value"><strong>${
+                  props.distrito_nombre || "Sin distrito"
+                }</strong></span>
+            </div>
+            <div class="popup-item">
+                <span class="popup-label">Municipio:</span>
+                <span class="popup-value"><strong>${
+                  props.municipio_nombre || "Sin municipio"
+                }</strong></span>
+            </div>
+            <div class="popup-item">
                 <span class="popup-label">Latitud:</span>
                 <span class="popup-value">${
                   props.latitude ? props.latitude.toFixed(6) : "0.000000"
@@ -326,6 +504,14 @@ function createPopupContent(props) {
                 <span class="popup-label">Batería:</span>
                 <span class="popup-value">${batteryIcon} ${
     props.battery_level ? props.battery_level.toFixed(0) + "%" : "N/A"
+  }</span>
+            </div>
+            <div class="popup-item">
+                <span class="popup-label">Señal:</span>
+                <span class="popup-value">${getSignalIcon(props.signal)} ${
+    props.signal !== null && props.signal !== undefined
+      ? props.signal + " dBm"
+      : "N/A"
   }</span>
             </div>
         </div>
@@ -369,10 +555,143 @@ function getAltitudeIcon(altitude) {
   return '<i class="fas fa-arrow-up text-danger"></i>';
 }
 
+function getSignalIcon(signal) {
+  if (signal === null || signal === undefined)
+    return '<i class="fas fa-signal text-secondary"></i>';
+  // Señal en dBm: valores más altos (menos negativos) = mejor señal
+  if (signal >= -70) return '<i class="fas fa-signal text-success"></i>'; // Excelente
+  if (signal >= -85) return '<i class="fas fa-signal text-info"></i>'; // Buena
+  if (signal >= -100) return '<i class="fas fa-signal text-warning"></i>'; // Regular
+  return '<i class="fas fa-signal text-danger"></i>'; // Mala
+}
+
 function formatTimestamp(timestamp) {
   if (!timestamp) return "N/A";
   const date = new Date(timestamp);
   return date.toLocaleString("es-ES");
+}
+
+// =================================
+// COLORACIÓN POR MÉTRICAS,MODAL DE FILTROS LEYENDA
+// =================================
+
+function getMarkerColorByMetric(props, metric) {
+  switch (metric) {
+    case "compania":
+      return CONFIG.MARKER_COLORS[props.compania] || "#999999";
+
+    case "signal":
+      const signal = props.signal;
+      console.log(
+        `🔍 Signal metric - value: ${signal}, type: ${typeof signal}`
+      );
+      if (signal === null || signal === undefined) return "#999999";
+      if (signal >= -70) return "#28a745"; // Verde - Excelente
+      if (signal >= -85) return "#17a2b8"; // Azul - Buena
+      if (signal >= -100) return "#ffc107"; // Amarillo - Regular
+      return "#dc3545"; // Rojo - Mala
+
+    case "altitude":
+      const altitude = props.altitude;
+      if (!altitude) return "#999999";
+      if (altitude < 380) return "#17a2b8"; // Azul - Baja
+      if (altitude < 450) return "#ffc107"; // Amarillo - Media
+      return "#dc3545"; // Rojo - Alta
+
+    case "battery":
+      const battery = props.battery_level;
+      if (battery === null || battery === undefined) return "#999999";
+      if (battery >= 80) return "#28a745"; // Verde - Alta
+      if (battery >= 50) return "#17a2b8"; // Azul - Media
+      if (battery >= 20) return "#ffc107"; // Amarillo - Baja
+      return "#dc3545"; // Rojo - Crítica
+
+    case "speed":
+      const speed = props.speed;
+      if (!speed || speed < 10) return "#6c757d"; // Gris - Estático
+      if (speed < 50) return "#17a2b8"; // Azul - Lento
+      if (speed < 100) return "#ffc107"; // Amarillo - Medio
+      return "#dc3545"; // Rojo - Rápido
+
+    case "zona":
+      const zonaColors = {
+        Centro: "#4ECDC4",
+        Norte: "#FF6B6B",
+        Oeste: "#95E1D3",
+        "Sud Este": "#F38181",
+        "Sud Oeste": "#FFE66D",
+        "Plan 3000": "#A8E6CF",
+        Otro: "#999999",
+      };
+      return zonaColors[props.zona] || "#999999";
+
+    default:
+      return CONFIG.MARKER_COLORS[props.compania] || "#999999";
+  }
+}
+
+function updateVisualizationLegend(metric) {
+  const legendContainer = document.getElementById("visualization-legend");
+  let legendHTML = '<div class="legend-title">Leyenda</div>';
+
+  switch (metric) {
+    case "compania":
+      legendHTML += `
+        <div class="legend-item"><span class="legend-color" style="background: #4ECDC4"></span> Entel</div>
+        <div class="legend-item"><span class="legend-color" style="background: #FF6B6B"></span> Tigo</div>
+        <div class="legend-item"><span class="legend-color" style="background: #FFD93D"></span> Viva</div>
+        <div class="legend-item"><span class="legend-color" style="background: #F38181"></span> Otro</div>
+      `;
+      break;
+
+    case "signal":
+      legendHTML += `
+        <div class="legend-item"><span class="legend-color" style="background: #28a745"></span> Excelente (≥-70 dBm)</div>
+        <div class="legend-item"><span class="legend-color" style="background: #17a2b8"></span> Buena (≥-85 dBm)</div>
+        <div class="legend-item"><span class="legend-color" style="background: #ffc107"></span> Regular (≥-100 dBm)</div>
+        <div class="legend-item"><span class="legend-color" style="background: #dc3545"></span> Mala (&lt;-100 dBm)</div>
+      `;
+      break;
+
+    case "altitude":
+      legendHTML += `
+        <div class="legend-item"><span class="legend-color" style="background: #17a2b8"></span> Baja (&lt;380 m)</div>
+        <div class="legend-item"><span class="legend-color" style="background: #ffc107"></span> Media (380-450 m)</div>
+        <div class="legend-item"><span class="legend-color" style="background: #dc3545"></span> Alta (&gt;450 m)</div>
+      `;
+      break;
+
+    case "battery":
+      legendHTML += `
+        <div class="legend-item"><span class="legend-color" style="background: #28a745"></span> Alta (≥80%)</div>
+        <div class="legend-item"><span class="legend-color" style="background: #17a2b8"></span> Media (50-79%)</div>
+        <div class="legend-item"><span class="legend-color" style="background: #ffc107"></span> Baja (20-49%)</div>
+        <div class="legend-item"><span class="legend-color" style="background: #dc3545"></span> Crítica (&lt;20%)</div>
+      `;
+      break;
+
+    case "speed":
+      legendHTML += `
+        <div class="legend-item"><span class="legend-color" style="background: #6c757d"></span> Estático (&lt;10 km/h)</div>
+        <div class="legend-item"><span class="legend-color" style="background: #17a2b8"></span> Lento (10-50 km/h)</div>
+        <div class="legend-item"><span class="legend-color" style="background: #ffc107"></span> Medio (50-100 km/h)</div>
+        <div class="legend-item"><span class="legend-color" style="background: #dc3545"></span> Rápido (&gt;100 km/h)</div>
+      `;
+      break;
+
+    case "zona":
+      legendHTML += `
+        <div class="legend-item"><span class="legend-color" style="background: #4ECDC4"></span> Centro</div>
+        <div class="legend-item"><span class="legend-color" style="background: #FF6B6B"></span> Norte</div>
+        <div class="legend-item"><span class="legend-color" style="background: #95E1D3"></span> Oeste</div>
+        <div class="legend-item"><span class="legend-color" style="background: #F38181"></span> Sud Este</div>
+        <div class="legend-item"><span class="legend-color" style="background: #FFE66D"></span> Sud Oeste</div>
+        <div class="legend-item"><span class="legend-color" style="background: #A8E6CF"></span> Plan 3000</div>
+      `;
+      break;
+  }
+
+  legendContainer.innerHTML = legendHTML;
 }
 
 // =================================
@@ -528,6 +847,40 @@ function initCharts() {
     },
   });
 
+  // Gráfico de Distritos
+  const ctxDistritos = document
+    .getElementById("chart-distritos")
+    .getContext("2d");
+  state.charts.distritos = new Chart(ctxDistritos, {
+    type: "bar",
+    data: {
+      labels: [],
+      datasets: [
+        {
+          label: "Dispositivos",
+          data: [],
+          backgroundColor: "rgba(25, 135, 84, 0.7)",
+          borderColor: "rgba(25, 135, 84, 1)",
+          borderWidth: 1,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          display: false,
+        },
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+        },
+      },
+    },
+  });
+
   loadStats();
 }
 
@@ -547,6 +900,21 @@ function updateCharts(data) {
   state.charts.zonas.data.labels = zonasArray.map((z) => z[0]);
   state.charts.zonas.data.datasets[0].data = zonasArray.map((z) => z[1]);
   state.charts.zonas.update();
+
+  // Actualizar gráfico de distritos (top 5)
+  if (data.distribucion_distritos) {
+    const distritos = data.distribucion_distritos;
+    const distritosArray = Object.entries(distritos)
+      .filter((d) => d[0] !== null && d[0] !== "null" && d[0] !== "None")
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+
+    state.charts.distritos.data.labels = distritosArray.map((d) => d[0]); // Ya viene con formato "ID - Nombre"
+    state.charts.distritos.data.datasets[0].data = distritosArray.map(
+      (d) => d[1]
+    );
+    state.charts.distritos.update();
+  }
 }
 
 // =================================
@@ -635,6 +1003,95 @@ function setupEventListeners() {
   bateriaMax.addEventListener("input", () => {
     bateriaLabel.textContent = `${bateriaMin.value} - ${bateriaMax.value}`;
   });
+
+  // Sliders de señal
+  const signalMin = document.getElementById("signal-min");
+  const signalMax = document.getElementById("signal-max");
+  const signalLabel = document.getElementById("signal-range-label");
+
+  signalMin.addEventListener("input", () => {
+    signalLabel.textContent = `${signalMin.value} - ${signalMax.value}`;
+  });
+
+  signalMax.addEventListener("input", () => {
+    signalLabel.textContent = `${signalMin.value} - ${signalMax.value}`;
+  });
+
+  // Controles de capas
+  document
+    .getElementById("toggle-distritos")
+    .addEventListener("change", toggleDistritosLayer);
+
+  document
+    .getElementById("toggle-municipios")
+    .addEventListener("change", toggleMunicipiosLayer);
+
+  document
+    .getElementById("toggle-clustering")
+    .addEventListener("change", toggleClusteringLayer);
+
+  // Selector de métrica de visualización
+  document
+    .getElementById("visualization-metric")
+    .addEventListener("change", onVisualizationMetricChange);
+}
+
+function onVisualizationMetricChange(e) {
+  state.visualizationMetric = e.target.value;
+  updateVisualizationLegend(state.visualizationMetric);
+  loadDispositivos(); // Recargar dispositivos con nueva coloración
+  console.log(
+    "📊 Métrica de visualización cambiada a:",
+    state.visualizationMetric
+  );
+}
+
+function toggleDistritosLayer(e) {
+  if (e.target.checked) {
+    if (state.distritosLayer && !state.map.hasLayer(state.distritosLayer)) {
+      state.distritosLayer.addTo(state.map);
+    }
+  } else {
+    if (state.distritosLayer && state.map.hasLayer(state.distritosLayer)) {
+      state.map.removeLayer(state.distritosLayer);
+    }
+  }
+}
+
+function toggleMunicipiosLayer(e) {
+  if (e.target.checked) {
+    if (state.municipiosLayer && !state.map.hasLayer(state.municipiosLayer)) {
+      state.municipiosLayer.addTo(state.map);
+    }
+  } else {
+    if (state.municipiosLayer && state.map.hasLayer(state.municipiosLayer)) {
+      state.map.removeLayer(state.municipiosLayer);
+    }
+  }
+}
+
+function toggleClusteringLayer(e) {
+  state.useClustering = e.target.checked;
+
+  if (e.target.checked) {
+    // Activar clustering: remover capa sin clustering y agregar capa con clustering
+    if (state.map.hasLayer(state.markersLayerNoClustering)) {
+      state.map.removeLayer(state.markersLayerNoClustering);
+    }
+    if (!state.map.hasLayer(state.markersLayer)) {
+      state.map.addLayer(state.markersLayer);
+    }
+    console.log("✅ Clustering activado");
+  } else {
+    // Desactivar clustering: remover capa con clustering y agregar capa sin clustering
+    if (state.map.hasLayer(state.markersLayer)) {
+      state.map.removeLayer(state.markersLayer);
+    }
+    if (!state.map.hasLayer(state.markersLayerNoClustering)) {
+      state.map.addLayer(state.markersLayerNoClustering);
+    }
+    console.log("✅ Clustering desactivado - Mostrando todos los puntos");
+  }
 }
 
 function applyFilters() {
@@ -664,6 +1121,14 @@ function applyFilters() {
     document.getElementById("bateria-max").value
   );
 
+  // Señal
+  state.filters.signal_min = parseInt(
+    document.getElementById("signal-min").value
+  );
+  state.filters.signal_max = parseInt(
+    document.getElementById("signal-max").value
+  );
+
   // Coordenadas
   state.filters.lat_min =
     parseFloat(document.getElementById("lat-min").value) || null;
@@ -690,6 +1155,8 @@ function resetFilters() {
   document.getElementById("altitud-max").value = 1000;
   document.getElementById("bateria-min").value = 0;
   document.getElementById("bateria-max").value = 100;
+  document.getElementById("signal-min").value = -120;
+  document.getElementById("signal-max").value = 0;
   document.getElementById("lat-min").value = "";
   document.getElementById("lat-max").value = "";
   document.getElementById("lon-min").value = "";
@@ -697,6 +1164,7 @@ function resetFilters() {
 
   document.getElementById("altitud-range-label").textContent = "0 - 1000";
   document.getElementById("bateria-range-label").textContent = "0 - 100";
+  document.getElementById("signal-range-label").textContent = "-120 - 0";
 
   // Limpiar estado
   state.filters = {
@@ -705,6 +1173,9 @@ function resetFilters() {
     altitud_min: 0,
     altitud_max: 1000,
     bateria_min: 0,
+    bateria_max: 100,
+    signal_min: -120,
+    signal_max: 0,
     bateria_max: 100,
     lat_min: null,
     lat_max: null,

@@ -17,6 +17,7 @@ class Dispositivo:
     altitude: float
     speed: float
     battery_level: Optional[float]
+    signal: Optional[int]
     sim_operator: str
     network_type: str
     timestamp: datetime
@@ -26,6 +27,10 @@ class Dispositivo:
     categoria_altitud: str
     categoria_velocidad: str
     zona: str
+    distrito_id: Optional[int] = None
+    distrito_nombre: Optional[str] = None
+    municipio_id: Optional[str] = None
+    municipio_nombre: Optional[str] = None
     
     def to_dict(self):
         """Convierte el objeto a diccionario"""
@@ -37,13 +42,18 @@ class Dispositivo:
             'altitude': self.altitude,
             'speed': self.speed,
             'battery_level': self.battery_level,
+            'signal': self.signal,
             'sim_operator': self.sim_operator,
             'network_type': self.network_type,
             'timestamp': self.timestamp.isoformat() if self.timestamp else None,
             'compania': self.compania,
             'categoria_altitud': self.categoria_altitud,
             'categoria_velocidad': self.categoria_velocidad,
-            'zona': self.zona
+            'zona': self.zona,
+            'distrito_id': self.distrito_id,
+            'distrito_nombre': self.distrito_nombre,
+            'municipio_id': self.municipio_id,
+            'municipio_nombre': self.municipio_nombre
         }
     
     def to_geojson_feature(self):
@@ -57,16 +67,23 @@ class Dispositivo:
             'properties': {
                 'id': self.id,
                 'device_name': self.device_name,
+                'latitude': self.latitude,
+                'longitude': self.longitude,
                 'altitude': self.altitude,
                 'speed': self.speed,
                 'battery_level': self.battery_level,
+                'signal': self.signal,
                 'sim_operator': self.sim_operator,
                 'network_type': self.network_type,
                 'timestamp': self.timestamp.isoformat() if self.timestamp else None,
                 'compania': self.compania,
                 'categoria_altitud': self.categoria_altitud,
                 'categoria_velocidad': self.categoria_velocidad,
-                'zona': self.zona
+                'zona': self.zona,
+                'distrito_id': self.distrito_id,
+                'distrito_nombre': self.distrito_nombre,
+                'municipio_id': self.municipio_id,
+                'municipio_nombre': self.municipio_nombre
             }
         }
 
@@ -82,9 +99,10 @@ class Estadistica:
     distribucion_companias: dict
     distribucion_zonas: dict
     distribucion_altitud: dict
+    distribucion_distritos: dict = None
     
     def to_dict(self):
-        return {
+        result = {
             'total_dispositivos': self.total_dispositivos,
             'promedio_altitud': round(self.promedio_altitud, 2),
             'promedio_velocidad': round(self.promedio_velocidad, 2),
@@ -93,3 +111,6 @@ class Estadistica:
             'distribucion_zonas': self.distribucion_zonas,
             'distribucion_altitud': self.distribucion_altitud
         }
+        if self.distribucion_distritos:
+            result['distribucion_distritos'] = self.distribucion_distritos
+        return result

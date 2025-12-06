@@ -8,6 +8,7 @@ import psycopg2
 from datetime import datetime
 from flask_socketio import SocketIO, emit
 from services.database_service import DatabaseService
+from services.geo_utils import GeoUtils
 from config import Config
 
 
@@ -20,10 +21,12 @@ class RealtimeService:
         self.sync_interval = sync_interval
         self.db_service = DatabaseService()
         self.config = Config()
+        self.geo_utils = GeoUtils()  # Inicializar utilidades geográficas
         self.running = False
         self.thread = None
         self.sync_thread = None
         self.last_sync_timestamp = None
+        self._cache_loaded = False
     
     def start(self):
         """Inicia el servicio de actualización en tiempo real y sincronización"""
@@ -76,7 +79,7 @@ class RealtimeService:
                 zona=filters.get('zona') if filters else None,
                 compania=filters.get('compania') if filters else None,
                 page=1,
-                page_size=1000
+                page_size=50000
             )
             
             # Convertir a GeoJSON
@@ -371,6 +374,14 @@ class RealtimeService:
                 else:
                     categoria_velocidad = "Rápido"
                 
+                # Cargar cache de base de datos en primera ejecución
+                if not self._cache_loaded:
+                    self.geo_utils.cargar_cache_db(conn)
+                    self._cache_loaded = True
+                
+                # Determinar distrito y municipio usando point-in-polygon
+                distrito_key, municipio_key = self.geo_utils.determinar_distrito_municipio(latitude, longitude)
+                
                 # ========== INSERTAR EN DIMENSIONES ==========
                 
                 # 1. dim_dispositivo
@@ -418,20 +429,13 @@ class RealtimeService:
                     """, (timestamp.date(), timestamp.hour, timestamp.minute))
                     tiempo_key = cursor.fetchone()[0]
                 
-                # 3. dim_ubicacion
-                cursor.execute("""
-                    SELECT ubicacion_key FROM dim_ubicacion 
-                    WHERE zona = %s AND categoria_altitud = %s
-                """, (zona, categoria_altitud))
-                ubicacion_key = cursor.fetchone()[0]
-                
-                # 4. dim_compania
+                # 3. dim_compania
                 cursor.execute("""
                     SELECT compania_key FROM dim_compania WHERE compania = %s
                 """, (compania,))
                 compania_key = cursor.fetchone()[0]
                 
-                # 5. dim_red
+                # 4. dim_red
                 cursor.execute("""
                     INSERT INTO dim_red (network_type)
                     VALUES (%s)
@@ -452,16 +456,18 @@ class RealtimeService:
                 # ========== INSERTAR EN TABLA DE HECHOS ==========
                 cursor.execute("""
                     INSERT INTO fact_mediciones (
-                        dispositivo_key, tiempo_key, ubicacion_key, compania_key, red_key,
+                        dispositivo_key, tiempo_key, compania_key, red_key,
+                        distrito_key, municipio_key,
                         latitude, longitude, altitude, speed, battery, signal,
-                        categoria_velocidad, timestamp_original
+                        zona, categoria_altitud, categoria_velocidad, timestamp_original
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (dispositivo_key, timestamp_original) DO NOTHING
                 """, (
-                    dispositivo_key, tiempo_key, ubicacion_key, compania_key, red_key,
+                    dispositivo_key, tiempo_key, compania_key, red_key,
+                    distrito_key, municipio_key,
                     latitude, longitude, altitude, speed, battery, signal,
-                    categoria_velocidad, timestamp
+                    zona, categoria_altitud, categoria_velocidad, timestamp
                 ))
                 
                 inserted_count += cursor.rowcount

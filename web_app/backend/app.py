@@ -77,34 +77,34 @@ def run_server():
     """Ejecuta el servidor"""
     
     print("\n" + "="*60)
-    print("🚀 INICIALIZANDO APLICACIÓN DE DISPOSITIVOS")
+    print("INICIALIZANDO APLICACION DE DISPOSITIVOS")
     print("="*60)
     
     # ========== PASO 1: INICIALIZAR BASE DE DATOS ==========
-    print("\n📦 PASO 1: Inicializando base de datos PostgreSQL...")
+    print("\nPASO 1: Inicializando base de datos PostgreSQL...")
     db_init = DatabaseInitService()
     
     if not db_init.check_database_ready():
-        print("⚙️  Base de datos no está lista, creando esquema en estrella...")
+        print("Base de datos no esta lista, creando esquema en estrella...")
         if not db_init.init_database():
-            print("❌ ERROR: No se pudo inicializar la base de datos")
-            print("   Por favor verifica la conexión a PostgreSQL")
+            print("ERROR: No se pudo inicializar la base de datos")
+            print("   Por favor verifica la conexion a PostgreSQL")
             return
     else:
-        print("✅ Base de datos ya está lista")
+        print("Base de datos ya esta lista")
     
-    # ========== PASO 2: CREAR APLICACIÓN FLASK ==========
-    print("\n📦 PASO 2: Creando aplicación Flask...")
+    # ========== PASO 2: CREAR APLICACION FLASK ==========
+    print("\nPASO 2: Creando aplicacion Flask...")
     app, socketio = create_app()
     
     print("\n" + "="*60)
-    print("🚀 SERVIDOR DE DISPOSITIVOS EN TIEMPO REAL")
+    print("SERVIDOR DE DISPOSITIVOS EN TIEMPO REAL")
     print("="*60)
-    print("📊 Interfaz web: http://localhost:5000")
-    print("🔌 WebSocket: ws://localhost:5000/socket.io/")
-    print("📡 API REST: http://localhost:5000/api/")
-    print("🗄️  Base de datos: PostgreSQL (Esquema Estrella)")
-    print("🔄 Sincronización: Automática cada 30s")
+    print("Interfaz web: http://localhost:5000")
+    print("WebSocket: ws://localhost:5000/socket.io/")
+    print("API REST: http://localhost:5000/api/")
+    print("Base de datos: PostgreSQL (Esquema Estrella)")
+    print("Sincronizacion: Automatica cada 30s")
     print("="*60 + "\n")
     
     socketio.run(app, 

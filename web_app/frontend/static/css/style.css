@@ -236,6 +236,91 @@ body {
   pointer-events: all;
 }
 
+/* Layer Control */
+.layer-control {
+  position: absolute;
+  top: 100px;
+  right: 10px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  min-width: 200px;
+}
+
+.layer-control-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 10px 15px;
+  border-radius: 8px 8px 0 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.layer-control-body {
+  padding: 15px;
+  color: #000000;
+}
+
+.layer-control .form-check {
+  margin-bottom: 10px;
+}
+
+.layer-control .form-check:last-child {
+  margin-bottom: 0;
+}
+
+.layer-control .form-check-label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  color: #000000;
+}
+
+.layer-control .form-check-label i {
+  margin-right: 8px;
+  width: 16px;
+  color: #000000;
+}
+
+.layer-control .form-label {
+  color: #000000;
+}
+
+.layer-control .form-select {
+  color: #ffffff;
+  background-color: #667eea;
+  border-color: #667eea;
+}
+
+.layer-control .form-select option {
+  background-color: #ffffff;
+  color: #000000;
+}
+
+/* Estilos para la leyenda de visualización */
+.legend-title {
+  font-weight: bold;
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #dee2e6;
+  color: #000000;
+}
+
+#visualization-legend .legend-item {
+  font-size: 0.8rem;
+  margin-bottom: 6px;
+  color: #000000;
+}
+
+#visualization-legend .legend-color {
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+}
+
 /* Info Panel */
 .map-info-panel {
   position: absolute;
@@ -361,22 +446,22 @@ body {
 
 .badge-entel {
   background-color: var(--entel-color);
-  color: #fff;
+  color: #040404;
 }
 
 .badge-tigo {
   background-color: var(--tigo-color);
-  color: #fff;
+  color: #040404;
 }
 
 .badge-viva {
   background-color: var(--viva-color);
-  color: #fff;
+  color: #040404;
 }
 
 .badge-otro {
   background-color: var(--otro-color);
-  color: #fff;
+  color: #040404;
 }
 
 .popup-value i {
@@ -526,7 +611,7 @@ canvas {
 
   .form-control,
   .form-select {
-    background-color: #3a3a3a;
+    background-color: #000000;
     color: #e0e0e0;
     border-color: #555;
   }
